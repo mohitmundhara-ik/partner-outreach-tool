@@ -259,7 +259,7 @@ export default function App() {
     try {
       const r = await api('sync');
       await load();
-      flash(`Synced: ${r.sent} newly sent, ${r.replied} new replies${r.calls ? `, ${r.calls} calls found on your Calendar` : ''}${r.myReplies ? `, ${r.myReplies} of your replies from Gmail` : ''}${r.bounced ? `, ${r.bounced} bounced` : ''}${r.ooo ? `, ${r.ooo} out of office` : ''}${r.labelled ? `, ${r.labelled} threads labelled` : ''}${r.partial ? '. Some rows were left for the next sync (it runs every 15 minutes).' : ''}`, 'good');
+      flash(`Synced: ${r.sent} newly sent, ${r.replied} new replies${r.callList && r.callList.length ? `. Calls on your Calendar (${r.callList.length}): ${r.callList.join(', ')}` : (r.calls ? `, ${r.calls} calls found on your Calendar` : '')}${r.myReplies ? `, ${r.myReplies} of your replies from Gmail` : ''}${r.bounced ? `, ${r.bounced} bounced` : ''}${r.ooo ? `, ${r.ooo} out of office` : ''}${r.labelled ? `, ${r.labelled} threads labelled` : ''}${r.partial ? '. Some rows were left for the next sync (it runs every 15 minutes).' : ''}`, 'good');
     } catch (e) { flash(e.message, 'bad'); }
     setBusy('');
   }

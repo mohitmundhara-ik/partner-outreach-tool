@@ -19,6 +19,9 @@
  */
 
 var TOKEN = 'CHANGE-ME-to-a-long-random-secret';
+// Shared calendars to read for partner calls, besides your own, e.g. ['someone@yourcompany.com'].
+// Each must be shared with the account this script runs as; ones that aren't are skipped.
+var EXTRA_CALENDARS = [];
 var TAB = 'Emails';
 var MASTER_TAB = 'Master email';
 var TARGETS_TAB = 'Targets';
@@ -717,30 +720,72 @@ function partnerThreads_(allKeys, me) {
   return out;
 }
 
-/** Calendar events from 14 days ago to 60 days ahead, with their guests. */
+/**
+ * Calendar events from 30 days ago to 90 days ahead, from every calendar this account can see:
+ * its own calendars plus the shared outreach calendars listed in EXTRA_CALENDARS.
+ * Guests include the organiser, and any address written in the description (booking pages put the
+ * booker's email there). Events you declined are left out.
+ */
 function calendarCalls_() {
   var now = new Date();
-  var from = new Date(now.getTime() - 14 * 864e5), to = new Date(now.getTime() + 60 * 864e5);
-  return CalendarApp.getDefaultCalendar().getEvents(from, to).map(function (e) {
-    var guests = [];
-    try { guests = e.getGuestList(true).map(function (g) { return lower_(g.getEmail()); }); } catch (err) {}
-    return { start: e.getStartTime(), title: e.getTitle(), guests: guests };
+  var from = new Date(now.getTime() - 30 * 864e5), to = new Date(now.getTime() + 90 * 864e5);
+  // Your own calendars, plus the shared outreach calendars named in EXTRA_CALENDARS (only if shared with you).
+  // Colleagues' calendars you merely subscribe to are not read.
+  var cals = [];
+  try { cals = CalendarApp.getAllOwnedCalendars(); } catch (err) {}
+  if (!cals.length) cals = [CalendarApp.getDefaultCalendar()];
+  EXTRA_CALENDARS.forEach(function (id) { try { var c = CalendarApp.getCalendarById(id); if (c) cals.push(c); } catch (err) {} });
+  var seen = {}, out = [];
+  cals.forEach(function (cal) {
+    var id = '';
+    try { id = String(cal.getId()); } catch (err) {}
+    if (/#holiday|#contacts|#weeknum|group\.v\.calendar\.google/i.test(id)) return;
+    var evs = [];
+    try { evs = cal.getEvents(from, to); } catch (err) { return; }
+    evs.forEach(function (e) {
+      var start = e.getStartTime(), k = e.getId() + '|' + start.getTime();
+      if (seen[k]) return;
+      seen[k] = 1;
+      try { if (String(e.getMyStatus()) === 'NO') return; } catch (err) {}
+      var guests = [], desc = '';
+      try { guests = e.getGuestList(true).map(function (g) { return lower_(g.getEmail()); }); } catch (err) {}
+      try { guests = guests.concat(e.getCreators().map(lower_)); } catch (err) {}
+      try { desc = String(e.getDescription() || ''); } catch (err) {}
+      guests = guests.concat(addrsIn_(desc));
+      out.push({ start: start, title: e.getTitle(), desc: lower_(desc), guests: guests });
+    });
   });
+  return out;
 }
 
-/** The call with this partner: the next one if any, else the latest in the past two weeks. */
-function callFor_(events, keys, company) {
-  // Names to look for in the event title: "DevFest Pune 2026 (GDG Pune)" gives "devfest pune" and "gdg pune".
+/** Ways the company may be written in an event title: "DevFest Pune 2026 (GDG Pune)" gives "devfest pune" and
+ *  "gdg pune"; "AnitaB.org India" also gives "anitab". Short names (AIM, EFY) must match as whole words. */
+function callNames_(company) {
   var c = lower_(company), names = [];
+  var add = function (x) {
+    x = String(x).replace(/\b20\d\d\b/g, '').replace(/\s+/g, ' ').trim();
+    if (x.length >= 3 && names.indexOf(x) < 0) names.push(x);
+  };
   [c.replace(/\(.*?\)/g, '')].concat((c.match(/\(([^)]*)\)/g) || []).map(function (x) { return x.slice(1, -1); })).forEach(function (x) {
-    x = x.replace(/\b20\d\d\b/g, '').replace(/\s+/g, ' ').trim();
-    if (x.length >= 5 && names.indexOf(x) < 0) names.push(x);
+    add(x);
+    (x.match(/\b([a-z0-9-]{5,})\.(org|com|in|io|ai|tech|club|co|dev)\b/g) || []).forEach(function (d) { add(d.split('.')[0]); });
   });
+  return names;
+}
+function nameIn_(text, x) {
+  if (x.length >= 5) return text.indexOf(x) >= 0;
+  return new RegExp('(^|[^a-z0-9])' + x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^a-z0-9]|$)').test(text);
+}
+
+/** The call with this partner: the next one if any, else the latest in the past 30 days.
+ *  Matches a partner address among the guests, or the company name in the title (or, for longer names, the description). */
+function callFor_(events, keys, company) {
+  var names = callNames_(company);
   var now = new Date(), next = null, last = null;
   events.forEach(function (e) {
-    var guest = e.guests.some(function (g) { return hits_(g, keys); });
+    var guest = keys.length && e.guests.some(function (g) { return hits_(g, keys); });
     var t = lower_(e.title);
-    var titled = names.some(function (x) { return t.indexOf(x) >= 0; });
+    var titled = names.some(function (x) { return nameIn_(t, x) || (x.length >= 8 && e.desc.indexOf(x) >= 0); });
     if (!guest && !titled) return;
     if (e.start >= now) { if (!next || e.start < next.start) next = e; }
     else if (!last || e.start > last.start) last = e;
@@ -778,11 +823,53 @@ function sync_() {
   var events = [];
   try { events = calendarCalls_(); } catch (err) {}
 
+  // Calls first (fast, no Gmail reads), so a booking always shows even if the Gmail pass runs out of time.
+  res.callList = [];
   rows.forEach(function (o) {
+    try { callRow_(o); } catch (err) { res.errors = (res.errors || 0) + 1; }
+  });
+  // Gmail pass. Replied and Call booked rows go first; the rest start where the last sync stopped.
+  var P = props_(), cursor = Number(P.getProperty('SYNC_CURSOR') || 0);
+  var hot = rows.filter(function (o) { return o.status === S.replied || o.status === S.call; });
+  var rest = rows.filter(function (o) { return hot.indexOf(o) < 0; });
+  if (cursor >= rest.length) cursor = 0;
+  rest = rest.slice(cursor).concat(rest.slice(0, cursor));
+  var done = 0;
+  hot.concat(rest).forEach(function (o, i) {
     if (Date.now() - started > BUDGET) { res.partial = true; return; }
     try { syncRow_(o); } catch (err) { res.errors = (res.errors || 0) + 1; }
+    if (i >= hot.length) done++;
   });
+  P.setProperty('SYNC_CURSOR', String(res.partial ? (cursor + done) % Math.max(rest.length, 1) : 0));
   return res;
+
+  /** Calendar match for one row. Partner addresses = the row's To/CC/contacts plus anyone from their side
+   *  who wrote in a thread with them (a colleague they forwarded to, or a personal address). */
+  function callRow_(o) {
+    var keys = o._keys.slice();
+    if (keys.length) threads.forEach(function (x) {
+      if (!x.msgs.some(function (q) { return q.all.some(function (a) { return hits_(a, o._keys); }); })) return;
+      x.msgs.forEach(function (q) {
+        if (q.bulk) return;
+        q.from.forEach(function (a) {
+          var d = a.split('@')[1];
+          if (!d || d === myDomain || isMe(a) || keys.indexOf(a) >= 0) return;
+          keys.push(a);
+        });
+      });
+    });
+    var mailed = o.status === S.sent || o.status === S.replied || o.status === S.call;
+    // Rows not emailed yet only match on the company name in the title, never on a guest's domain.
+    var ev = callFor_(events, mailed ? keys : [], o.company);
+    if (!ev) return;
+    res.callList.push(o.company + ' (' + Utilities.formatDate(ev.start, tz_(), 'd MMM') + ')');
+    if (o.status === S.call && o.meetingOn === fmt_(ev.start)) return;
+    var f = { status: S.call, meetingOn: fmt_(ev.start), next: 'Call ' + Utilities.formatDate(ev.start, tz_(), 'd MMM, h:mm a') };
+    if (!o.deal) f.deal = 'Exploring';
+    update_(o._row, f);
+    o.status = S.call; o.meetingOn = f.meetingOn; o.deal = o.deal || 'Exploring';
+    res.calls++;
+  }
 
   function syncRow_(o) {
     var f = {}, keys = o._keys;
@@ -847,16 +934,7 @@ function sync_() {
       mineAll.forEach(function (d) { if (d > lastTheirs && (!myLast || d > myLast)) myLast = d; });
       if (myLast && fmt_(myLast) > String(o.lastReplySent || '')) { f.lastReplySent = fmt_(myLast); res.myReplies++; }
     }
-    // A call with them on your Calendar.
-    if (status === S.replied || status === S.call || status === S.sent) {
-      var ev = callFor_(events, keys, o.company);
-      if (ev && (o.status !== S.call || o.meetingOn !== fmt_(ev.start))) {
-        f.status = S.call; f.meetingOn = fmt_(ev.start);
-        f.next = 'Call ' + Utilities.formatDate(ev.start, tz_(), 'd MMM, h:mm a');
-        if (!o.deal) f.deal = 'Exploring';
-        res.calls++;
-      }
-    }
+    // Calls are matched in callRow_ before this pass.
     if (Object.keys(f).length) update_(o._row, f);
   }
 }

@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { F } from '@/lib/fields';
 import { SEGMENTS, BANDS, FOCUS, segmentOf, bandsOf, focusOf } from '@/lib/segments';
-import { contacted, engaged, Pill, ReplyTag } from './common';
+import { contacted, replied, Pill, ReplyTag } from './common';
 
 export default function Audience({ data, go, onOpen }) {
   const { rows } = data;
@@ -74,7 +74,7 @@ export default function Audience({ data, go, onOpen }) {
           </div>
         </section>
         <section className="card">
-          <div className="card-head"><h2>Partners reaching {b.name.toLowerCase()}</h2><span className="muted small">{reach.filter(contacted).length} contacted · {reach.filter(engaged).length} replied{reach.some((r) => r[F.bouncedOn]) ? ` · ${reach.filter((r) => r[F.bouncedOn]).length} bounced` : ''}</span></div>
+          <div className="card-head"><h2>Partners reaching {b.name.toLowerCase()}</h2><span className="muted small">{reach.filter(contacted).length} contacted · {reach.filter(replied).length} replied{reach.some((r) => r[F.bouncedOn]) ? ` · ${reach.filter((r) => r[F.bouncedOn]).length} bounced` : ''}</span></div>
           <div className="plist compact">
             {reach.map((r) => (
               <button key={r._row} className="prow" onClick={() => onOpen(r._row)}>

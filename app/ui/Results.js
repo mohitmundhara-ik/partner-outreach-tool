@@ -1,7 +1,7 @@
 'use client';
 import { F, stage, DEAL_STAGES } from '@/lib/fields';
 import { SEGMENTS, segmentOf } from '@/lib/segments';
-import { contacted, engaged, pct, Tag, SegTag } from './common';
+import { contacted, replied, pct, Tag, SegTag } from './common';
 
 const num = (v) => Number(String(v || '').replace(/[^\d.]/g, '')) || 0;
 
@@ -15,7 +15,7 @@ export default function Results({ data, onOpen }) {
   const segs = SEGMENTS.map((s) => {
     const rs = rows.filter((r) => segmentOf(r).key === s.key);
     return {
-      s, n: rs.length, c: rs.filter(contacted).length, e: rs.filter(engaged).length,
+      s, n: rs.length, c: rs.filter(contacted).length, e: rs.filter(replied).length,
       calls: rs.filter((r) => stage(r[F.status]) === 'call' || r[F.meetingOn]).length,
       live: rs.filter((r) => r[F.deal] === 'Live partner').length,
       leads: rs.reduce((a, r) => a + num(r[F.leads]), 0), enrol: rs.reduce((a, r) => a + num(r[F.enrolments]), 0),

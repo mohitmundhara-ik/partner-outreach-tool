@@ -9,6 +9,11 @@ export const followUpDue = (r, today) => stage(r[F.status]) === 'sent' && !r[F.b
 export const score = (r) => scoreOf(r, { hasEmail: emails(r[F.to]).length > 0 });
 export const contacted = (r) => !!r[F.sentOn] || ['sent', 'replied', 'call'].includes(stage(r[F.status]));
 export const engaged = (r) => ['replied', 'call'].includes(stage(r[F.status]));
+// Said no: Declined status, a reply tagged Not interested, or deal marked Not a fit.
+export const saidNo = (r) => /declin|not interested|no$/i.test(String(r[F.status] || '')) ||
+  /not interested/i.test(String(r[F.replyType] || '')) || r[F.deal] === 'Not a fit';
+// Everyone who wrote back, including the ones who said no.
+export const replied = (r) => engaged(r) || /declin|not interested/i.test(String(r[F.status] || ''));
 export const action = (r, today) => nextAction(r, today, { hasEmail: hasEmail(r), missing: missing(r) });
 export const withCurrent = (list, cur) => (cur && !list.includes(cur) ? [...list, cur] : list);
 export const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);

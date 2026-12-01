@@ -2,15 +2,13 @@
 import { useState } from 'react';
 import { F, stage, prettyDate } from '@/lib/fields';
 import { SEGMENTS, segmentOf } from '@/lib/segments';
-import { SegTag, Tag, action, followUpDue } from './common';
+import { SegTag, Tag, action, followUpDue, saidNo } from './common';
 
 /** Pipeline columns: the five stages, with Closed split so skipped rows and partners who said no sit apart. */
 const LANES = [
   ['new', 'To contact'], ['sent', 'Sent'], ['replied', 'Replied'], ['call', 'Call booked'],
   ['no', 'Not interested'], ['skip', 'Skipped'], ['closed', 'Other closed'],
 ];
-const saidNo = (r) => /declin|not interested|no$/i.test(String(r[F.status] || '')) ||
-  /not interested/i.test(String(r[F.replyType] || '')) || r[F.deal] === 'Not a fit';
 function laneOf(r) {
   const s = stage(r[F.status]);
   if (s === 'closed' && /^skip/i.test(String(r[F.status] || ''))) return 'skip';

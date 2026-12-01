@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { F, stage, addDays, prettyDate } from '@/lib/fields';
 import { SEGMENTS, BANDS, segmentOf, bandsOf, gapsOf } from '@/lib/segments';
-import { contacted, engaged, followUpDue, isReady, hasEmail, missing, pct, Meter, Icon, SegTag, Score, score, ReplyTag } from './common';
+import { contacted, replied, saidNo, followUpDue, isReady, hasEmail, missing, pct, Meter, Icon, SegTag, Score, score, ReplyTag } from './common';
 
 export default function Overview({ data, go, onOpen, onBulk }) {
   const { rows, today } = data;
@@ -12,12 +12,13 @@ export default function Overview({ data, go, onOpen, onBulk }) {
 
   const on = (field, day) => rows.filter((r) => r[field] === day).length;
   const nContacted = rows.filter(contacted).length;
-  const nReplied = rows.filter(engaged).length;
+  const nReplied = rows.filter(replied).length;
+  const nNo = rows.filter((r) => replied(r) && saidNo(r)).length;
   const nCalls = rows.filter((r) => stage(r[F.status]) === 'call').length;
   const due = rows.filter((r) => followUpDue(r, today));
   const ready = rows.filter((r) => isReady(r) && !r[F.draftedOn]);
   const drafted = rows.filter((r) => isReady(r) && r[F.draftedOn]);
-  const toBook = rows.filter((r) => stage(r[F.status]) === 'replied');
+  const toBook = rows.filter((r) => stage(r[F.status]) === 'replied' && !saidNo(r));
   const blocked = rows.filter((r) => stage(r[F.status]) === 'new' && (!hasEmail(r) || missing(r).length));
   const open = rows.filter((r) => stage(r[F.status]) !== 'closed').length;
 
@@ -34,7 +35,7 @@ export default function Overview({ data, go, onOpen, onBulk }) {
 
   const segStats = SEGMENTS.map((s) => {
     const rs = rows.filter((r) => segmentOf(r).key === s.key);
-    return { s, n: rs.length, c: rs.filter(contacted).length, e: rs.filter(engaged).length };
+    return { s, n: rs.length, c: rs.filter(contacted).length, e: rs.filter(replied).length };
   }).filter((x) => x.n);
 
   const bandStats = BANDS.map((b) => ({ b, n: rows.filter((r) => bandsOf(r).some((x) => x.key === b.key)).length }));
@@ -60,7 +61,7 @@ export default function Overview({ data, go, onOpen, onBulk }) {
       <section className="kpis">
         <Kpi label="Partners in the system" value={rows.length} sub={`${open} still open`} onClick={() => go('partners')} />
         <Kpi label="Contacted" value={nContacted} sub={bounced.length ? `${bounced.length} bounced` : `${pct(nContacted, rows.length)}% of the list`} tone={bounced.length ? 'redsub' : ''} onClick={() => (bounced.length ? go('partners', { view: 'bounced' }) : go('pipeline'))} />
-        <Kpi label="Replies" value={nReplied} sub={`${on(F.repliedOn, today)} today`} tone="green" onClick={() => go('pipeline')} />
+        <Kpi label="Replies" value={nReplied} sub={`${toBook.length} waiting · ${nCalls} call${nCalls === 1 ? '' : 's'} · ${nNo} said no`} tone="green" onClick={() => go('pipeline')} />
         <Kpi label="Calls booked" value={nCalls} sub={`${pct(nCalls, nContacted)}% of contacted`} tone="green" onClick={() => go('pipeline')} />
         <Kpi label="Follow-ups due" value={due.length} sub={due.length ? 'do these first' : 'all clear'} tone={due.length ? 'amber' : ''} onClick={() => go('partners', { view: 'due' })} />
       </section>

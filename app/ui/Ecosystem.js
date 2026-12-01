@@ -1,7 +1,7 @@
 'use client';
 import { F, stage, prettyDate } from '@/lib/fields';
 import { SEGMENTS, BANDS, segmentOf, bandsOf, focusOf, isCompetitor } from '@/lib/segments';
-import { contacted, engaged, pct, Pill, Tag, Icon, STAGES, action, Bands, ReplyTag, Score, score } from './common';
+import { contacted, replied, pct, Pill, Tag, Icon, STAGES, action, Bands, ReplyTag, Score, score } from './common';
 
 function StageBar({ rows }) {
   const n = rows.length || 1;
@@ -43,7 +43,7 @@ export default function Ecosystem({ data, seg, setSeg, onOpen }) {
               <StageBar rows={rs} />
               <div className="eco-stats">
                 <span><b>{rs.filter(contacted).length}</b> contacted</span>
-                <span><b>{rs.filter(engaged).length}</b> replied</span>
+                <span><b>{rs.filter(replied).length}</b> replied</span>
                 <span><b>{s.plays.length}</b> plays</span>
                 {rs.some((r) => r[F.bouncedOn]) && <span className="bad"><b>{rs.filter((r) => r[F.bouncedOn]).length}</b> bounced</span>}
               </div>
@@ -63,7 +63,7 @@ function Segment({ data, seg, back, onOpen }) {
   const bandCounts = BANDS.map((b) => [b, rs.filter((r) => bandsOf(r).some((x) => x.key === b.key))]).filter(([, l]) => l.length);
   const focus = {};
   rs.forEach((r) => focusOf(r).forEach((f) => { focus[f] = (focus[f] || 0) + 1; }));
-  const nC = rs.filter(contacted).length, nE = rs.filter(engaged).length;
+  const nC = rs.filter(contacted).length, nE = rs.filter(replied).length;
   const order = { call: 0, replied: 1, sent: 2, new: 3, closed: 4 };
   const sorted = [...rs].sort((a, b) => order[stage(a[F.status])] - order[stage(b[F.status])] || String(a[F.company]).localeCompare(b[F.company]));
 

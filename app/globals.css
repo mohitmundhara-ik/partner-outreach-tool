@@ -260,10 +260,10 @@ textarea { resize: vertical; }
 .focus span { font-size: 12px; color: var(--muted); }
 
 /* ---------- pipeline ---------- */
-.board { display: grid; grid-template-columns: repeat(5, minmax(190px, 1fr)); gap: 14px; overflow-x: auto; padding-bottom: 8px; }
+.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(190px, 1fr); gap: 14px; overflow-x: auto; padding-bottom: 8px; }
 .lane { background: var(--card2); border: 1px solid var(--line); border-radius: 14px; display: flex; flex-direction: column; max-height: calc(100vh - 190px); min-width: 190px; }
 .lane-head { display: flex; justify-content: space-between; padding: 12px 14px; font-weight: 600; border-bottom: 1px solid var(--line); border-top: 3px solid var(--lc); border-radius: 14px 14px 0 0; }
-.lane-new { --lc: #94a3b8; } .lane-sent { --lc: #3b82f6; } .lane-replied { --lc: #10b981; } .lane-call { --lc: #059669; } .lane-closed { --lc: #cbd5e1; }
+.lane-new { --lc: #94a3b8; } .lane-sent { --lc: #3b82f6; } .lane-replied { --lc: #10b981; } .lane-call { --lc: #059669; } .lane-closed { --lc: #cbd5e1; } .lane-no { --lc: #f87171; } .lane-skip { --lc: #a1a1aa; }
 .lane-body { padding: 10px; display: grid; gap: 8px; overflow-y: auto; align-content: start; }
 .bcard { display: grid; gap: 6px; text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; cursor: pointer; box-shadow: 0 1px 2px rgba(15, 23, 42, .04); justify-items: start; }
 .bcard:hover { border-color: var(--brand); }

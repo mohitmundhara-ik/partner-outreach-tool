@@ -35,6 +35,7 @@ export function PartnerDetails({ r, sheetUrl, onOpen }) {
     ['Notes', r[F.notes]],
   ].filter(([, v]) => v && String(v).trim());
   const links = [
+    isUrl(r[F.website]) && { href: r[F.website].trim(), label: 'Website: ' + host(r[F.website].trim()) },
     rowLink(sheetUrl, r._row) && { href: rowLink(sheetUrl, r._row), label: 'Row ' + r._row + ' in the sheet' },
     isUrl(r[F.initiativeSource]) && { href: r[F.initiativeSource].trim(), label: 'Latest news: ' + host(r[F.initiativeSource].trim()) },
     isUrl(r[F.form]) && { href: r[F.form].trim(), label: 'Contact form' },

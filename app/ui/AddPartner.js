@@ -5,7 +5,7 @@ import { segmentOf, bandsOf } from '@/lib/segments';
 import { Field } from './common';
 
 export default function AddPartner({ template, types, onAdd, busy }) {
-  const blank = { company: '', type: '', initiative: '', name: '', to: '', cc: '', audience: '', form: '', route: 'Direct email', notes: '' };
+  const blank = { company: '', type: '', initiative: '', name: '', to: '', cc: '', audience: '', website: '', form: '', route: 'Direct email', notes: '' };
   const [v, setV] = useState(blank);
   const set = (k) => (e) => setV((x) => ({ ...x, [k]: e.target.value }));
   const mail = fillTemplate(template, { company: v.company, initiative: v.initiative, name: v.name });
@@ -17,7 +17,7 @@ export default function AddPartner({ template, types, onAdd, busy }) {
     e.preventDefault();
     onAdd({
       [F.company]: v.company.trim(), [F.companyType]: v.type, [F.to]: v.to.trim(), [F.cc]: v.cc.trim(),
-      [F.audience]: v.audience, [F.initiative]: v.initiative, [F.form]: v.form, [F.route]: v.route, [F.notes]: v.notes,
+      [F.audience]: v.audience, [F.initiative]: v.initiative, [F.form]: v.form, [F.website]: v.website, [F.route]: v.route, [F.notes]: v.notes,
       [F.subject]: mail.subject, [F.body]: mail.body,
     });
     setV(blank);
@@ -45,6 +45,7 @@ export default function AddPartner({ template, types, onAdd, busy }) {
             <Field label="Route type">
               <select value={v.route} onChange={set('route')}>{['Direct email', 'Shared email', 'Partner form', 'Publisher email', 'Professional profile'].map((x) => <option key={x}>{x}</option>)}</select>
             </Field>
+            <Field label="Website"><input value={v.website} onChange={set('website')} placeholder="https://their-site.com" /></Field>
             <Field label="Form link"><input value={v.form} onChange={set('form')} /></Field>
           </div>
           <Field label="Notes"><textarea rows={2} value={v.notes} onChange={set('notes')} /></Field>

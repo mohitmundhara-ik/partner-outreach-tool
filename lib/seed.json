@@ -14,7 +14,8 @@
    "route": "",
    "notes": "",
    "sentOn": "2026-11-22",
-   "followUp": "2026-11-27"
+   "followUp": "2026-11-27",
+   "website": "https://examplejobboard.example.com"
   },
   {
    "_row": 3,
@@ -33,7 +34,8 @@
    "followUp": "",
    "repliedOn": "2026-11-23",
    "replyType": "Interested",
-   "reply": "Thanks Mohit, this sounds interesting. Happy to hop on a call next week. Tuesday or Wednesday afternoon works."
+   "reply": "Thanks Mohit, this sounds interesting. Happy to hop on a call next week. Tuesday or Wednesday afternoon works.",
+   "website": "https://sampletalentnetwork.example.com"
   },
   {
    "_row": 4,
@@ -47,7 +49,8 @@
    "body": "Hi,\n\nI've been following what Demo Campus Hire is building for tech professionals, especially your recent community programme, and it's genuinely impressive.\n\nI'm Mohit from Interview Kickstart. Over the past 12 years, we've helped more than 27,000 engineers grow their careers, with programs taught by MAANG+ instructors. We're always looking to partner with platforms that serve the same audience.\n\nWe'd love to explore a partnership where we bring value to your audience through formats we already run well, such as live masterclasses, one-on-one sessions and offline meetups. Where that engagement leads people to enroll in one of our programs, we'd be happy to build a revenue share model that makes it rewarding for Demo Campus Hire as well.\n\nWould you be open to a 30-minute conversation next week to discuss how this could work for you?\n\nIf someone else on your team handles partnerships, I'd be grateful if you could point me to them.\n\nBest,\nMohit\nInterview Kickstart",
    "initiative": "your recent community programme",
    "route": "",
-   "notes": ""
+   "notes": "",
+   "website": "https://democampushire.example.com"
   },
   {
    "_row": 5,
@@ -65,7 +68,8 @@
    "sentOn": "2026-11-20",
    "followUp": "2026-11-25",
    "followUps": "1",
-   "lastFollowUp": "2026-11-20"
+   "lastFollowUp": "2026-11-20",
+   "website": "https://exampledevcommunity.example.com"
   },
   {
    "_row": 6,
@@ -89,7 +93,8 @@
    "deal": "Pilot",
    "link": "https://www.interviewkickstart.com/?utm_source=sample-js-meetup&utm_medium=partner&utm_campaign=partner_hub",
    "leads": "42",
-   "enrolments": "3"
+   "enrolments": "3",
+   "website": "https://samplejsmeetup.example.com"
   },
   {
    "_row": 7,
@@ -103,7 +108,8 @@
    "body": "Hi,\n\nI've been following what Sample Newsletter is building for tech professionals, especially your recent community programme, and it's genuinely impressive.\n\nI'm Mohit from Interview Kickstart. Over the past 12 years, we've helped more than 27,000 engineers grow their careers, with programs taught by MAANG+ instructors. We're always looking to partner with platforms that serve the same audience.\n\nWe'd love to explore a partnership where we bring value to your audience through formats we already run well, such as live masterclasses, one-on-one sessions and offline meetups. Where that engagement leads people to enroll in one of our programs, we'd be happy to build a revenue share model that makes it rewarding for Sample Newsletter as well.\n\nWould you be open to a 30-minute conversation next week to discuss how this could work for you?\n\nIf someone else on your team handles partnerships, I'd be grateful if you could point me to them.\n\nBest,\nMohit\nInterview Kickstart",
    "initiative": "your recent community programme",
    "route": "",
-   "notes": ""
+   "notes": "",
+   "website": "https://samplenewsletter.example.com"
   },
   {
    "_row": 8,
@@ -121,7 +127,8 @@
    "sentOn": "2026-11-24",
    "followUp": "",
    "bouncedOn": "2026-11-24",
-   "replyType": "Bounced"
+   "replyType": "Bounced",
+   "website": "https://demoaimedia.example.com"
   },
   {
    "_row": 9,
@@ -137,7 +144,8 @@
    "route": "",
    "notes": "",
    "sentOn": "2026-11-17",
-   "followUp": "2026-11-22"
+   "followUp": "2026-11-22",
+   "website": "https://democonf.example.com"
   },
   {
    "_row": 10,
@@ -152,7 +160,8 @@
    "initiative": "your recent community programme",
    "route": "Partner form",
    "notes": "",
-   "form": "https://example.com/partner-form"
+   "form": "https://example.com/partner-form",
+   "website": "https://examplehackplatform.example.com"
   },
   {
    "_row": 11,
@@ -166,7 +175,8 @@
    "body": "Hi,\n\nI've been following what Sample Mentor Hub is building for tech professionals, especially your recent community programme, and it's genuinely impressive.\n\nI'm Mohit from Interview Kickstart. Over the past 12 years, we've helped more than 27,000 engineers grow their careers, with programs taught by MAANG+ instructors. We're always looking to partner with platforms that serve the same audience.\n\nWe'd love to explore a partnership where we bring value to your audience through formats we already run well, such as live masterclasses, one-on-one sessions and offline meetups. Where that engagement leads people to enroll in one of our programs, we'd be happy to build a revenue share model that makes it rewarding for Sample Mentor Hub as well.\n\nWould you be open to a 30-minute conversation next week to discuss how this could work for you?\n\nIf someone else on your team handles partnerships, I'd be grateful if you could point me to them.\n\nBest,\nMohit\nInterview Kickstart",
    "initiative": "your recent community programme",
    "route": "",
-   "notes": ""
+   "notes": "",
+   "website": "https://samplementorhub.example.com"
   },
   {
    "_row": 12,
@@ -180,7 +190,8 @@
    "body": "Hi,\n\nI've been following what Example Course Co is building for tech professionals, especially your recent community programme, and it's genuinely impressive.\n\nI'm Mohit from Interview Kickstart. Over the past 12 years, we've helped more than 27,000 engineers grow their careers, with programs taught by MAANG+ instructors. We're always looking to partner with platforms that serve the same audience.\n\nWe'd love to explore a partnership where we bring value to your audience through formats we already run well, such as live masterclasses, one-on-one sessions and offline meetups. Where that engagement leads people to enroll in one of our programs, we'd be happy to build a revenue share model that makes it rewarding for Example Course Co as well.\n\nWould you be open to a 30-minute conversation next week to discuss how this could work for you?\n\nIf someone else on your team handles partnerships, I'd be grateful if you could point me to them.\n\nBest,\nMohit\nInterview Kickstart",
    "initiative": "your recent community programme",
    "route": "",
-   "notes": "COMPETITOR? Sells courses."
+   "notes": "COMPETITOR? Sells courses.",
+   "website": "https://examplecourseco.example.com"
   }
  ],
  "template": {

@@ -242,7 +242,7 @@ export default function App() {
     try {
       const mail = fillTemplate(data.template, { company: t.company, initiative: '', name: '' });
       const row = await api('add', { fields: {
-        [F.company]: t.company, [F.companyType]: t.type || '', [F.audience]: t.audience || '', [F.notes]: [t.why, t.website, t.city].filter(Boolean).join(' · '),
+        [F.company]: t.company, [F.companyType]: t.type || '', [F.website]: t.website || '', [F.audience]: t.audience || '', [F.notes]: [t.why, t.website, t.city].filter(Boolean).join(' · '),
         [F.subject]: mail.subject, [F.body]: mail.body, [F.route]: 'Direct email', [F.source]: 'Targets library',
       } });
       setData((d) => ({ ...d, rows: [...d.rows, row] }));
@@ -259,7 +259,7 @@ export default function App() {
     try {
       const r = await api('sync');
       await load();
-      flash(`Synced: ${r.sent} newly sent, ${r.replied} new replies${r.callList && r.callList.length ? `. Calls on your Calendar (${r.callList.length}): ${r.callList.join(', ')}` : (r.calls ? `, ${r.calls} calls found on your Calendar` : '')}${r.myReplies ? `, ${r.myReplies} of your replies from Gmail` : ''}${r.bounced ? `, ${r.bounced} bounced` : ''}${r.ooo ? `, ${r.ooo} out of office` : ''}${r.labelled ? `, ${r.labelled} threads labelled` : ''}${r.partial ? '. Some rows were left for the next sync (it runs every 15 minutes).' : ''}`, 'good');
+      flash(`Synced: ${r.sent} newly sent, ${r.replied} new replies${r.callList && r.callList.length ? `. Calls on your Calendar (${r.callList.length}): ${r.callList.join(', ')}` : (r.calls ? `, ${r.calls} calls found on your Calendar` : '')}${r.myReplies ? `, ${r.myReplies} of your replies from Gmail` : ''}${r.bounced ? `, ${r.bounced} bounced` : ''}${r.unmarked ? `, ${r.unmarked} rows set back to Sent (that "reply" came from our side)` : ''}${r.ooo ? `, ${r.ooo} out of office` : ''}${r.labelled ? `, ${r.labelled} threads labelled` : ''}${r.partial ? '. Some rows were left for the next sync (it runs every 15 minutes).' : ''}`, 'good');
     } catch (e) { flash(e.message, 'bad'); }
     setBusy('');
   }

@@ -86,13 +86,14 @@ var MATCH = {
   enrolments: function (h) { return h === 'enrolments' || h === 'enrollments'; },
   contacts: function (h) { return h === 'other contacts'; },
   replyDraft: function (h) { return h === 'reply draft'; },
-  lastReplySent: function (h) { return h === 'last reply sent'; }
+  lastReplySent: function (h) { return h === 'last reply sent'; },
+  website: function (h) { return h === 'website' || h.indexOf('website (') === 0 || h === 'company website'; }
 };
 var EXTRA = {
   draftedOn: 'Drafted on', followUp: 'Follow-up due', repliedOn: 'Replied on', meetingOn: 'Call booked on', updated: 'Last updated',
   followUps: 'Follow-ups sent', lastFollowUp: 'Last follow-up on', bouncedOn: 'Bounced on', replyType: 'Reply type', threadId: 'Gmail thread',
   deal: 'Partnership stage', link: 'Tracking link', leads: 'Leads', enrolments: 'Enrolments', contacts: 'Other contacts',
-  replyDraft: 'Reply draft', lastReplySent: 'Last reply sent'
+  replyDraft: 'Reply draft', lastReplySent: 'Last reply sent', website: 'Website'
 };
 
 var TARGET_MATCH = {
@@ -468,7 +469,7 @@ function label_(thread) {
 function thread_(r) {
   var sh = sh_(), L = layout_(sh);
   var o = readRow_(sh, L, r);
-  var me = myAddrs_();
+  var me = ourAddrs_();
   var myDomain = (Session.getEffectiveUser().getEmail().split('@')[1] || '').toLowerCase();
   var isMe = function (f) { f = lower_(f); return me.some(function (m) { return m && f.indexOf(m) >= 0; }); };
   var threads = [], ids = {};
@@ -592,6 +593,13 @@ function skipCheck_(o) {
 
 function myAddrs_() {
   return [Session.getEffectiveUser().getEmail()].concat(GmailApp.getAliases()).map(function (x) { return x.toLowerCase(); });
+}
+
+/** Every address on our side: yours, your aliases, and anyone at your company's domain (india.sales@, mohit.mundhara@,
+ *  colleagues you loop in). A message from any of these is never counted as a partner's reply. */
+function ourAddrs_() {
+  var d = (Session.getEffectiveUser().getEmail().split('@')[1] || '').toLowerCase();
+  return myAddrs_().concat(d ? ['@' + d] : []);
 }
 
 /** The Gmail thread to reply in: the outreach thread, or a newer thread from one of the partner's addresses. */
@@ -805,7 +813,7 @@ function callFor_(events, keys, company) {
 function sync_() {
   var sh = sh_(), L = layout_(sh), n = sh.getLastRow();
   var S = S_(statuses_(sh, L));
-  var me = myAddrs_();
+  var me = ourAddrs_();
   var myDomain = (Session.getEffectiveUser().getEmail().split('@')[1] || '').toLowerCase();
   var isMe = function (f) { f = lower_(f); return me.some(function (m) { return m && f.indexOf(m) >= 0; }); };
   var res = { sent: 0, replied: 0, bounced: 0, ooo: 0, calls: 0, myReplies: 0, labelled: labelAll_() };
@@ -920,7 +928,14 @@ function sync_() {
       lastTheirs = m.getDate();
     });
     var status = o.status;
-    if (real && (o.status === S.fresh || o.status === S.sent || o.status === '')) {
+    // Rows an older sync marked Replied because of a message from our own side (india.sales@, mohit.mundhara@ or a
+    // colleague looped in): keep the partner's real reply if there is one, otherwise put the row back to Sent.
+    var ours = o.status === S.replied && myDomain && !o.deal &&
+      String(o.reply || '').split('\n')[0].toLowerCase().indexOf('@' + myDomain) >= 0;
+    if (ours) {
+      if (real) { f.repliedOn = fmt_(real.m.getDate()); f.replyType = real.type; f.reply = stripQuote_(real.m.getPlainBody()); }
+      else { f.status = status = S.sent; f.repliedOn = ''; f.replyType = ''; f.reply = ''; res.unmarked = (res.unmarked || 0) + 1; }
+    } else if (real && (o.status === S.fresh || o.status === S.sent || o.status === '')) {
       f.status = status = S.replied; f.repliedOn = fmt_(real.m.getDate()); f.replyType = real.type;
       if (!o.reply) f.reply = stripQuote_(real.m.getPlainBody());
       res.replied++;

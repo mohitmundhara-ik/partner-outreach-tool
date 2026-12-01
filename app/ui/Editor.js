@@ -203,6 +203,12 @@ export default function Editor({ row, statuses, today, busy, hasSegmentCol, link
                 <Field label="Audience"><input value={f[F.audience]} onChange={set(F.audience)} /></Field>
                 <Field label="Hook used in the email"><input value={f[F.initiative]} onChange={set(F.initiative)} /></Field>
               </div>
+              <Field label="Website">
+                <div className="namebar">
+                  <input value={f[F.website] || ''} onChange={set(F.website)} placeholder="https://their-site.com" />
+                  {/^https?:\/\//.test(f[F.website] || '') && <a className="btn" href={f[F.website].trim()} target="_blank" rel="noreferrer">Open</a>}
+                </div>
+              </Field>
               {reachOf(row[F.audience]) > 0 && <p className="muted small">Estimated reach: {fmtReach(reachOf(row[F.audience]))}</p>}
             </section>
 

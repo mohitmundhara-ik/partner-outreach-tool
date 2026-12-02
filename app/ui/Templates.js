@@ -21,8 +21,11 @@ function TplCard({ title, tag, tagClass, note, subject, value, cell, busy, onSav
     <section className="card">
       <div className="card-head"><h2>{title}</h2><span className={'tag ' + tagClass}>{tag}</span></div>
       <p className="muted small">{note}</p>
-      {value == null && !text ? (
-        <p className="muted small">{empty || `Saved in the sheet's Master email tab (cell ${cell}). It shows here once the latest script update is deployed.`}</p>
+      {!value && !text && !edit ? (
+        <>
+          <p className="muted small">{value == null ? `Saved in the sheet's Master email tab (cell ${cell}). It shows here once the latest script update is deployed.` : 'No draft right now.'}</p>
+          {value != null && onSave && <div className="row-gap"><button className="btn ghost" disabled={busy} onClick={() => setEdit(true)}>Write a draft</button></div>}
+        </>
       ) : edit ? (
         <>
           <textarea rows={16} value={text} onChange={(e) => setText(e.target.value)} />

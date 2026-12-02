@@ -406,6 +406,7 @@ function toHtml_(text, company) {
     var href = LINKS[w] === IK_URL ? ikUrl_(company) : LINKS[w];
     html = html.split(esc_(w)).join(href ? '<a href="' + href.replace(/&/g, '&amp;') + '">' + b + '</a>' : b);
   });
+  html = html.replace(/(^|\n)\u2022 ([^:\n<]{1,60}:)/g, '$1\u2022 <b>$2</b>'); // bold lead-in on bullet lines
   return '<div>' + html.replace(/\r?\n/g, '<br>') + '</div>';
 }
 

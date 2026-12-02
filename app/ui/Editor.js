@@ -1,13 +1,13 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { F, stage, emailHtml, emails, placeholders, prettyDate, DEAL_STAGES, MAX_FOLLOW_UPS, suggestedReply } from '@/lib/fields';
+import { F, stage, emailHtml, emails, placeholders, prettyDate, DEAL_STAGES, MAX_FOLLOW_UPS, suggestedReply, draftIsStale } from '@/lib/fields';
 import { segmentOf, bandsOf, focusOf, isCompetitor, fmtReach, reachOf } from '@/lib/segments';
 import { toolkit, toolkitText } from '@/lib/toolkit';
 import { Field, Icon, Pill, Tag, withCurrent, followUpDue, action, ReplyTag, Score, score } from './common';
 
 const EDITABLE = [F.company, F.companyType, F.segment, F.to, F.cc, F.status, F.sentOn, F.subject, F.body, F.reply, F.next, F.notes, F.initiative, F.audience, F.form, F.how, F.suggested, F.deal, F.link, F.leads, F.enrolments, F.contacts, F.followUp];
 
-export default function Editor({ row, statuses, today, busy, hasSegmentCol, linkBase, loadThread, onClose, onSave, onDraft, onSend, onFollowUp, onReply, onMeet, nav }) {
+export default function Editor({ row, statuses, today, busy, hasSegmentCol, linkBase, loadThread, peekThread, onClose, onSave, onDraft, onSend, onFollowUp, onReply, onMeet, nav }) {
   const [compose, setCompose] = useState(0);
   const [f, setF] = useState(() => Object.fromEntries(EDITABLE.map((k) => [k, row[k] || ''])));
   const [name, setName] = useState('');
@@ -95,7 +95,7 @@ export default function Editor({ row, statuses, today, busy, hasSegmentCol, link
         </div>
 
         {tab === 'trail' && (
-          <Trail row={row} load={loadThread} busy={busy} compose={compose}
+          <Trail row={row} load={loadThread} peek={peekThread} busy={busy} compose={compose}
             canReply={['sent', 'replied', 'call'].includes(st) && !row[F.bouncedOn]}
             onReply={onReply} onMeet={['sent', 'replied', 'call'].includes(st) ? onMeet : null}
             followUp={canFollow ? () => onFollowUp(nFU + 1) : null} nFU={nFU} />
@@ -265,11 +265,11 @@ export default function Editor({ row, statuses, today, busy, hasSegmentCol, link
   );
 }
 
-function Trail({ row, load, busy, compose, canReply, onReply, onMeet, followUp, nFU }) {
-  const [state, setState] = useState({ loading: true });
+function Trail({ row, load, peek, busy, compose, canReply, onReply, onMeet, followUp, nFU }) {
+  const [state, setState] = useState(() => { const c = peek?.(row._row); return c ? { data: c, refreshing: true } : { loading: true }; });
   useEffect(() => {
     let live = true;
-    load(row._row).then((d) => live && setState({ data: d }), (e) => live && setState({ error: e.message }));
+    load(row._row).then((d) => live && setState({ data: d }), (e) => live && setState((s) => (s.data ? { data: s.data } : { error: e.message })));
     return () => { live = false; };
   }, [row._row]);
   if (state.loading) return <div className="trail-empty"><div className="loader small" /> Loading the conversation from Gmail…</div>;
@@ -281,7 +281,7 @@ function Trail({ row, load, busy, compose, canReply, onReply, onMeet, followUp, 
       <div className="convo-top">
         <div>
           <div className="convo-subject">{msgs[0]?.subject || row[F.subject] || row[F.company]}</div>
-          <span className="muted small">{msgs.length ? `${msgs.length} email${msgs.length > 1 ? 's' : ''}${state.data.threads > 1 ? ` across ${state.data.threads} Gmail threads` : ''}, oldest first` : 'No emails found in Gmail yet'}</span>
+          <span className="muted small">{msgs.length ? `${msgs.length} email${msgs.length > 1 ? 's' : ''}${state.data.threads > 1 ? ` across ${state.data.threads} Gmail threads` : ''}, oldest first` : 'No emails found in Gmail yet'}{state.refreshing ? ' · checking Gmail for new emails…' : ''}</span>
         </div>
         {state.data.url && <a className="btn ghost small" href={state.data.url} target="_blank" rel="noreferrer">Open in Gmail</a>}
       </div>
@@ -290,7 +290,7 @@ function Trail({ row, load, busy, compose, canReply, onReply, onMeet, followUp, 
         <Msg key={m.id || i} m={m} company={row[F.company]} startsThread={i > 0 && m.thread && m.thread !== msgs[i - 1].thread}
           open={i === last || (!m.mine && !m.bounce && i >= last - 2)} />
       ))}
-      {canReply && <Composer key={compose} row={row} who={state.data.reply} them={theirName(msgs, row[F.company])} busy={busy} startOpen={compose > 0} onReply={onReply} onMeet={onMeet} followUp={followUp} nFU={nFU} />}
+      {canReply && <Composer key={compose + ':' + (msgs[last]?.id || '')} row={row} msgs={msgs} who={state.data.reply} them={theirName(msgs, row[F.company])} busy={busy} startOpen={compose > 0} onReply={onReply} onMeet={onMeet} followUp={followUp} nFU={nFU} />}
     </div>
   );
 }
@@ -332,10 +332,13 @@ function Msg({ m, company, open: startOpen, startsThread }) {
 }
 
 /** Gmail-style reply box at the end of the conversation: reply-all, draft or send (with one confirm). */
-function Composer({ row, who, them, busy, startOpen, onReply, onMeet, followUp, nFU }) {
-  const [open, setOpen] = useState(startOpen || !!row[F.replyDraft]);
-  const suggestion = row[F.replyDraft] ? '' : suggestedReply(row, them);
-  const [text, setText] = useState(() => row[F.replyDraft] || suggestion);
+function Composer({ row, msgs, who, them, busy, startOpen, onReply, onMeet, followUp, nFU }) {
+  const latest = [...(msgs || [])].reverse().find((m) => !m.bounce) || null;
+  const stale = draftIsStale(row, msgs);
+  const draft = stale ? '' : row[F.replyDraft] || '';
+  const suggestion = draft ? '' : suggestedReply(row, them, latest);
+  const [open, setOpen] = useState(startOpen || !!draft);
+  const [text, setText] = useState(() => draft || suggestion);
   const [sure, setSure] = useState(false);
   const ref = (el) => { if (el && startOpen) el.scrollIntoView({ block: 'nearest' }); };
   const left = placeholders(text);
@@ -358,7 +361,8 @@ function Composer({ row, who, them, busy, startOpen, onReply, onMeet, followUp, 
           : <span className="warn-text">No Gmail thread with {row[F.company]} to reply in. Reply from Gmail this time.</span>}
       </div>
       <textarea rows={9} value={text} placeholder={`Write your reply to ${row[F.company]}…`} onChange={(e) => { setText(e.target.value); setSure(false); }} autoFocus={startOpen} />
-      <p className="muted small">{row[F.replyDraft] ? 'Your saved draft.' : suggestion ? 'Suggested from their last message. Read it and edit before sending.' : 'No suggestion here: this one needs your own answer.'}</p>
+      <p className="muted small">{draft ? 'Your saved draft.' : suggestion ? 'Suggested from their latest email. Read it and edit before sending.' : latest?.mine ? 'You wrote last, so there is nothing to answer yet.' : 'No suggestion here: this one needs your own answer.'}
+        {stale && text !== row[F.replyDraft] && <> Your older saved draft is hidden because newer emails came in. <button className="linkish" onClick={() => setText(row[F.replyDraft])}>Use it anyway</button></>}</p>
       {left.length > 0 && <p className="warn-text small">Fill in {left.join(', ')} first.</p>}
       {row[F.lastReplySent] && <p className="muted small">Last reply sent {prettyDate(row[F.lastReplySent])}.</p>}
       {sure && <div className="banner">Send this to {rcpt.join(', ')} now? It can't be unsent.</div>}

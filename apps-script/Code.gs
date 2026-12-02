@@ -86,6 +86,7 @@ var MATCH = {
   enrolments: function (h) { return h === 'enrolments' || h === 'enrollments'; },
   contacts: function (h) { return h === 'other contacts'; },
   replyDraft: function (h) { return h === 'reply draft'; },
+  replyDraftOn: function (h) { return h === 'reply draft on'; },
   lastReplySent: function (h) { return h === 'last reply sent'; },
   website: function (h) { return h === 'website' || h.indexOf('website (') === 0 || h === 'company website'; }
 };
@@ -93,7 +94,7 @@ var EXTRA = {
   draftedOn: 'Drafted on', followUp: 'Follow-up due', repliedOn: 'Replied on', meetingOn: 'Call booked on', updated: 'Last updated',
   followUps: 'Follow-ups sent', lastFollowUp: 'Last follow-up on', bouncedOn: 'Bounced on', replyType: 'Reply type', threadId: 'Gmail thread',
   deal: 'Partnership stage', link: 'Tracking link', leads: 'Leads', enrolments: 'Enrolments', contacts: 'Other contacts',
-  replyDraft: 'Reply draft', lastReplySent: 'Last reply sent', website: 'Website'
+  replyDraft: 'Reply draft', lastReplySent: 'Last reply sent', website: 'Website', replyDraftOn: 'Reply draft on'
 };
 
 var TARGET_MATCH = {
@@ -650,11 +651,11 @@ function reply_(r, text, mode) {
   if (!ok) throw new Error('The latest message in that thread is not from ' + o.company + ' (' + all.join(', ') + '). Reply from Gmail this time.');
   if (mode === 'send') capCheck_();
   var d = t.createDraftReplyAll(text, { htmlBody: toHtml_(text, o.company) });
-  var fields = { replyDraft: text };
+  var fields = { replyDraft: text, replyDraftOn: String(Date.now()) }; // milliseconds, so the sheet keeps the time
   if (mode === 'send') {
     d.send();
     countSend_();
-    fields = { replyDraft: '', lastReplySent: today_() };
+    fields = { replyDraft: '', replyDraftOn: '', lastReplySent: today_() };
   }
   label_(t);
   if (!o.threadId) fields.threadId = t.getId();

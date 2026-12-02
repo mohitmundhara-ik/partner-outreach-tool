@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { F, DEFAULT_STATUSES, addDays, prettyDate, fillTemplate } from '@/lib/fields';
 import { segmentOf } from '@/lib/segments';
 import { Icon, Mark, isReady } from './ui/common';
@@ -68,6 +68,11 @@ const NAV = [
   ['add', 'Add partner'],
 ];
 
+// The last partner list is kept in this browser so the hub opens instantly; it then refreshes from the sheet.
+const CACHE_KEY = 'handshake:list:v1';
+const readCache = () => { try { return JSON.parse(window.localStorage.getItem(CACHE_KEY) || 'null'); } catch { return null; } };
+const writeCache = (d) => { try { if (d && !d.demo) window.localStorage.setItem(CACHE_KEY, JSON.stringify(d)); } catch {} };
+
 const timeNow = () => new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
 
 export default function App() {
@@ -92,10 +97,21 @@ export default function App() {
 
   const flash = (m, tone = '') => { setToast({ m, tone }); setTimeout(() => setToast(null), 5000); };
 
+  const [fresh, setFresh] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const load = useCallback(async () => {
-    try { setData(await api('list')); setErr(''); setSynced(timeNow()); } catch (e) { setErr(e.message); }
+    setRefreshing(true);
+    try { setData(await api('list')); setErr(''); setFresh(true); setSynced(timeNow()); } catch (e) { setErr(e.message); }
+    setRefreshing(false);
   }, []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { const c = readCache(); if (c?.rows) setData(c); load(); }, [load]);
+  // Keep the browser copy current (after the first real load, so a cached copy never overwrites itself).
+  useEffect(() => { if (fresh && data) { const t = setTimeout(() => writeCache(data), 400); return () => clearTimeout(t); } }, [data, fresh]);
+
+  // Conversations already opened this session show at once, then refresh from Gmail.
+  const threads = useRef(new Map());
+  const loadThread = useCallback(async (row) => { const d = await api('thread', { row }); threads.current.set(row, d); return d; }, []);
+  const peekThread = useCallback((row) => threads.current.get(row), []);
 
   const go = (v, opts = {}) => {
     setView(v); setNavOpen(false);
@@ -276,7 +292,7 @@ export default function App() {
     setBusy('');
   }
 
-  if (err) return <main className="center-screen"><div className="card narrow"><h2>Can't reach the sheet</h2><p className="muted">{err}</p><button className="btn primary" onClick={load}>Try again</button></div></main>;
+  if (err && !data) return <main className="center-screen"><div className="card narrow"><h2>Can't reach the sheet</h2><p className="muted">{err}</p><button className="btn primary" onClick={load}>Try again</button></div></main>;
   if (!data) return <main className="center-screen"><div className="loader" /><p className="muted">Loading your partners…</p></main>;
 
   const open = data.rows.find((r) => r._row === openRow);
@@ -312,7 +328,7 @@ export default function App() {
           <button className="btn sync" onClick={sync} disabled={!!busy}>
             <Icon name="sync" size={16} /> {busy === 'sync' ? 'Syncing…' : 'Sync now'}
           </button>
-          <span>{synced ? 'Last synced ' + synced : ''}{data.settings?.syncOn ? ' · auto every 15 min' : ''}</span>
+          <span>{refreshing ? <span className="refreshing"><span className="loader small" /> Refreshing from the sheet…</span> : err ? <span className="warn-text">{err}</span> : <>{synced ? 'Last synced ' + synced : ''}{data.settings?.syncOn ? ' · auto every 15 min' : ''}</>}</span>
           {sheetUrl ? <a className="side-link" href={sheetUrl} target="_blank" rel="noreferrer">Open Google Sheet ↗</a> : <span>Google Sheet + Gmail</span>}
         </div>
       </aside>
@@ -341,7 +357,7 @@ export default function App() {
       </main>
 
       {open && <Editor key={[open._row, open[F.updated], open[F.status], open[F.followUps], open[F.followUp], open[F.deal], open[F.meetingOn], open[F.replyType], open[F.replyDraft], open[F.lastReplySent]].join(':')} row={open} statuses={statuses} today={data.today} busy={busy} hasSegmentCol={hasSegmentCol} linkBase={data.settings?.linkBase}
-        loadThread={(row) => api('thread', { row })} onFollowUp={(n) => setFu({ row: open._row, n })} onReply={(text, mode) => reply(text, mode, open._row)} onMeet={() => setMeet(open._row)}
+        loadThread={loadThread} peekThread={peekThread} onFollowUp={(n) => setFu({ row: open._row, n })} onReply={(text, mode) => reply(text, mode, open._row)} onMeet={() => setMeet(open._row)}
         nav={nav} onClose={() => setOpenRow(null)} onSave={(f) => save(open._row, f)} onDraft={(f) => draft(open._row, f)} onSend={(f) => askSend(open._row, f)} />}
       {fu && <FollowUpModal row={data.rows.find((x) => x._row === fu.row)} n={fu.n} template={data.template} today={data.today} busy={busy === 'followup' || busy === 'template'} onCancel={() => setFu(null)} onSend={followUp} onSaveTemplate={saveTemplate} />}
       {rp && <ReplyModal row={data.rows.find((x) => x._row === rp)} busy={['draft', 'send'].includes(busy) ? busy : ''} loadPreview={(row) => api('reply', { row, mode: 'preview' })} onCancel={() => setRp(null)} onReply={reply} />}

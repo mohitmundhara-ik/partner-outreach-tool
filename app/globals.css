@@ -528,3 +528,5 @@ tr.picked td { background: var(--brand-soft); }
 .kit-rules ul { margin: 6px 0 0; padding-left: 18px; color: var(--ink2); }
 @media (max-width: 700px) { .kit-offers, .kit-rules { grid-template-columns: 1fr; } .kit-beats div, .kit-where div, .kit-agenda div { grid-template-columns: 1fr; gap: 2px; } }
 .kit-offer .play-n { position: absolute; top: 10px; right: 10px; margin: 0; }
+.linkish { background: none; border: 0; padding: 0; color: var(--accent, #2563eb); text-decoration: underline; cursor: pointer; font: inherit; }
+.refreshing { display: inline-flex; align-items: center; gap: 6px; }

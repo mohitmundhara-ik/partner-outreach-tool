@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { F, emails, emailHtml, placeholders, prettyDate, addDays, SUGGESTED_FOLLOW_UPS, MAX_FOLLOW_UPS, SECOND_FOLLOW_UP_DAYS, suggestedReply } from '@/lib/fields';
+import { F, emails, emailHtml, placeholders, prettyDate, addDays, SUGGESTED_FOLLOW_UPS, MAX_FOLLOW_UPS, SECOND_FOLLOW_UP_DAYS, suggestedReply, draftIsStale } from '@/lib/fields';
 import { segmentOf, bandsOf } from '@/lib/segments';
 import { Modal, Icon, Field } from './common';
 
@@ -44,7 +44,7 @@ export function FollowUpModal({ row, n, template, busy, today, onCancel, onSend,
  * Shows who it goes to first, then saves it as a Gmail draft or sends it after a second confirm.
  */
 export function ReplyModal({ row, busy, loadPreview, onCancel, onReply }) {
-  const [text, setText] = useState(() => row[F.replyDraft] || suggestedReply(row));
+  const [text, setText] = useState(() => (!draftIsStale(row) && row[F.replyDraft]) || suggestedReply(row));
   const [preview, setPreview] = useState(false);
   const [who, setWho] = useState(null);
   const [whoErr, setWhoErr] = useState('');

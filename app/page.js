@@ -13,6 +13,7 @@ import AddPartner from './ui/AddPartner';
 import Results from './ui/Results';
 import Targets from './ui/Targets';
 import Settings from './ui/Settings';
+import Templates from './ui/Templates';
 import { FollowUpModal, ReplyModal, MeetModal, BulkSendModal } from './ui/Modals';
 
 let cfgPromise;
@@ -64,6 +65,7 @@ const NAV = [
   ['partners', 'All partners'],
   ['targets', 'Targets library'],
   ['results', 'Results'],
+  ['templates', 'Email templates'],
   ['settings', 'Settings'],
   ['add', 'Add partner'],
 ];
@@ -237,7 +239,7 @@ export default function App() {
 
   async function saveTemplate(which, text) {
     setBusy('template');
-    try { const t = await api('saveTemplate', { which, text }); setData((d) => ({ ...d, template: t })); flash('Template saved to the Master email tab', 'good'); } catch (e) { flash(e.message, 'bad'); }
+    try { const t = await api('saveTemplate', { which, text }); setData((d) => ({ ...d, template: t })); flash(['draft', 'd1', 'd2'].includes(which) ? 'Draft saved to the Master email tab. It is not used for sending.' : 'Template saved to the Master email tab', 'good'); } catch (e) { flash(e.message, 'bad'); }
     setBusy('');
   }
 
@@ -348,7 +350,8 @@ export default function App() {
         {view === 'overview' && <Overview data={data} go={go} onOpen={setOpenRow} onBulk={pickSend} />}
         {view === 'targets' && <Targets data={data} busy={busy === 'target'} go={go} onPromote={promote} onTarget={updateTarget} onAddTarget={addTarget} />}
         {view === 'results' && <Results data={data} onOpen={setOpenRow} />}
-        {view === 'settings' && <Settings data={data} busy={!!busy} onSave={saveSettings} onSaveTemplate={saveTemplate} />}
+        {view === 'settings' && <Settings data={data} busy={!!busy} onSave={saveSettings} />}
+        {view === 'templates' && <Templates data={data} busy={!!busy} onSaveTemplate={saveTemplate} />}
         {view === 'ecosystem' && <Ecosystem data={data} seg={seg} setSeg={setSeg} onOpen={setOpenRow} />}
         {view === 'audience' && <Audience data={data} go={go} onOpen={setOpenRow} />}
         {view === 'pipeline' && <Pipeline data={data} onOpen={setOpenRow} />}

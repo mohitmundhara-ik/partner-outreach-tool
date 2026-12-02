@@ -256,7 +256,8 @@ function S_(list) {
 
 function master_() { return SpreadsheetApp.getActive().getSheetByName(MASTER_TAB); }
 
-/** Master email tab: A1 subject, A3 first email, A6 follow-up 1, A9 follow-up 2 (labels in A5 and A8). */
+/** Master email tab: A1 subject, A3 first email, A6 follow-up 1, A9 follow-up 2 (labels in A5 and A8),
+ *  Drafts for review, never used for sending: new first email A12, follow-up 1 A15, follow-up 2 A18 (labels above each). */
 function template_() {
   var m = master_();
   if (!m) return null;
@@ -264,7 +265,10 @@ function template_() {
     subject: String(m.getRange('A1').getValue()).replace(/^Subject:\s*/, ''),
     body: String(m.getRange('A3').getValue()),
     followUp1: String(m.getRange('A6').getValue() || ''),
-    followUp2: String(m.getRange('A9').getValue() || '')
+    followUp2: String(m.getRange('A9').getValue() || ''),
+    firstDraft: String(m.getRange('A12').getValue() || ''),
+    followUp1Draft: String(m.getRange('A15').getValue() || ''),
+    followUp2Draft: String(m.getRange('A18').getValue() || '')
   };
 }
 
@@ -273,7 +277,10 @@ function saveTemplate_(which, text) {
   if (!m) throw new Error('Tab "' + MASTER_TAB + '" not found');
   if (which === 'f1') { m.getRange('A5').setValue('Follow-up 1 (sent as a reply in the same thread)'); m.getRange('A6').setValue(text); }
   else if (which === 'f2') { m.getRange('A8').setValue('Follow-up 2 (sent as a reply in the same thread)'); m.getRange('A9').setValue(text); }
-  else throw new Error('Only follow-up templates can be changed from the app. Edit the first email in the sheet.');
+  else if (which === 'draft') { m.getRange('A11').setValue('New first email (DRAFT, not in use yet. The email in A3 is still the one that gets sent)'); m.getRange('A12').setValue(text); }
+  else if (which === 'd1') { m.getRange('A14').setValue('New follow-up 1 (DRAFT, not in use yet)'); m.getRange('A15').setValue(text); }
+  else if (which === 'd2') { m.getRange('A17').setValue('New follow-up 2 (DRAFT, not in use yet)'); m.getRange('A18').setValue(text); }
+  else throw new Error('Only follow-ups and the draft can be changed from the app. The first email in use is edited in the sheet.');
   return template_();
 }
 

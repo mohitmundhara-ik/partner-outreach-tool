@@ -399,6 +399,8 @@ table { border-collapse: collapse; width: 100%; }
 .switch:disabled { opacity: .5; cursor: not-allowed; }
 .cap-meter { display: grid; gap: 6px; margin-bottom: 14px; }
 .tpl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.tpl-two { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 18px; }
+.row-gap { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 .mail.small-mail { font-size: 12.5px; max-height: 300px; overflow-y: auto; }
 .gaps { border-color: color-mix(in srgb, var(--amber) 35%, var(--line)); }
 .gaps h2 { display: inline-flex; gap: 6px; align-items: center; color: var(--amber); }

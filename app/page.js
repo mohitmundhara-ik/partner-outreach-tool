@@ -25,7 +25,7 @@ function getCfg() {
   return cfgPromise;
 }
 
-const NO_GOOGLE = 'Could not reach your Google Sheet. Make sure this browser is signed in to your interviewkickstart.com Google account, then reload.';
+const NO_GOOGLE = 'Could not reach your Google Sheet. Make sure this browser is signed in to your interviewkickstart.com Google account and that you have edit access to the sheet. First time here? Allow Handshake once, then reload.';
 
 // Calls the Apps Script straight from the browser (JSONP), so your company Google sign-in is used.
 function jsonp(url, payload, ms = 45000, slowMsg = NO_GOOGLE) {
@@ -95,7 +95,8 @@ export default function App() {
   const [synced, setSynced] = useState('');
   const [sheetUrl, setSheetUrl] = useState('');
   const [me, setMe] = useState({ user: '', canSignOut: false });
-  useEffect(() => { getCfg().then((c) => { setSheetUrl(c.sheetUrl || ''); setMe({ user: c.user || '', canSignOut: !!c.canSignOut }); }).catch(() => {}); }, []);
+  const [backendUrl, setBackendUrl] = useState('');
+  useEffect(() => { getCfg().then((c) => { setSheetUrl(c.sheetUrl || ''); setMe({ user: c.user || '', canSignOut: !!c.canSignOut }); setBackendUrl(c.browser ? c.url : ''); }).catch(() => {}); }, []);
   const signOut = async () => { await fetch('/api/logout', { method: 'POST' }).catch(() => {}); window.location.href = '/login'; };
   const [navOpen, setNavOpen] = useState(false);
 
@@ -296,7 +297,7 @@ export default function App() {
     setBusy('');
   }
 
-  if (err && !data) return <main className="center-screen"><div className="card narrow"><h2>Can't reach the sheet</h2><p className="muted">{err}</p><button className="btn primary" onClick={load}>Try again</button></div></main>;
+  if (err && !data) return <main className="center-screen"><div className="card narrow"><h2>Can't reach the sheet</h2><p className="muted">{err}</p>{err === NO_GOOGLE && backendUrl && <p><a className="btn ghost" href={backendUrl} target="_blank" rel="noreferrer">Allow Handshake (first time only) ↗</a></p>}<button className="btn primary" onClick={load}>Try again</button></div></main>;
   if (!data) return <main className="center-screen"><div className="loader" /><p className="muted">Loading your partners…</p></main>;
 
   const open = data.rows.find((r) => r._row === openRow);
@@ -332,7 +333,7 @@ export default function App() {
           <button className="btn sync" onClick={sync} disabled={!!busy}>
             <Icon name="sync" size={16} /> {busy === 'sync' ? 'Syncing…' : 'Sync now'}
           </button>
-          <span>{refreshing ? <span className="refreshing"><span className="loader small" /> Refreshing from the sheet…</span> : err ? <span className="warn-text">{err}</span> : <>{synced ? 'Last synced ' + synced : ''}{data.settings?.syncOn ? ' · auto every 15 min' : ''}</>}</span>
+          <span>{refreshing ? <span className="refreshing"><span className="loader small" /> Refreshing from the sheet…</span> : err ? <span className="warn-text">{err}{err === NO_GOOGLE && backendUrl && <> <a href={backendUrl} target="_blank" rel="noreferrer">Allow Handshake ↗</a></>}</span> : <>{synced ? 'Last synced ' + synced : ''}{data.settings?.syncOn ? ' · auto every 15 min' : ''}</>}</span>
           {sheetUrl ? <a className="side-link" href={sheetUrl} target="_blank" rel="noreferrer">Open Google Sheet ↗</a> : <span>Google Sheet + Gmail</span>}
           {me.canSignOut && <span className="side-user">{me.user && <span>{me.user}</span>}<button onClick={signOut}>Sign out</button></span>}
         </div>

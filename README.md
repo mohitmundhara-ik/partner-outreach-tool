@@ -35,7 +35,10 @@ Project > Settings > Environment Variables:
 | --- | --- |
 | `APPS_SCRIPT_URL` | the `/exec` URL from step 1.6 |
 | `APPS_SCRIPT_TOKEN` | the same secret as `TOKEN` |
-| `APP_PASSWORD` | the password you'll use to open the app |
+| `GOOGLE_CLIENT_ID` | OAuth Web client ID for "Sign in with Google" (authorized JavaScript origin = the app URL). When set, only verified Google accounts on `ALLOWED_DOMAIN` can open the app |
+| `ALLOWED_DOMAIN` | optional, defaults to `interviewkickstart.com` |
+| `SESSION_SECRET` | long random string that signs the sign-in cookie |
+| `APP_PASSWORD` | fallback shared password, used only while `GOOGLE_CLIENT_ID` is not set |
 
 Then redeploy. Without `APPS_SCRIPT_URL` the app runs in demo mode with your 50 partners and saves nothing.
 

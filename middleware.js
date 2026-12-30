@@ -1,12 +1,16 @@
 import { NextResponse } from 'next/server';
-import { COOKIE, tokenFor } from './lib/auth';
+import { COOKIE, SESSION_COOKIE, authMode, readSession, tokenFor } from './lib/auth';
+
+const PUBLIC = new Set(['/login', '/api/login', '/api/auth/google', '/api/logout', '/api/health']);
 
 export async function middleware(req) {
-  const pw = process.env.APP_PASSWORD;
-  if (!pw) return NextResponse.next(); // no password set: open (fine for demo mode only)
+  const mode = authMode();
+  if (mode === 'open') return NextResponse.next(); // demo mode only: no live backend
   const { pathname } = req.nextUrl;
-  if (pathname === '/login' || pathname === '/api/login' || pathname === '/api/health') return NextResponse.next();
-  const ok = req.cookies.get(COOKIE)?.value === (await tokenFor(pw));
+  if (PUBLIC.has(pathname)) return NextResponse.next();
+  let ok = false;
+  if (mode === 'google') ok = !!(await readSession(req.cookies.get(SESSION_COOKIE)?.value));
+  else if (mode === 'password') ok = req.cookies.get(COOKIE)?.value === (await tokenFor(process.env.APP_PASSWORD));
   if (ok) return NextResponse.next();
   if (pathname.startsWith('/api/')) return NextResponse.json({ error: 'Please sign in' }, { status: 401 });
   return NextResponse.redirect(new URL('/login', req.url));

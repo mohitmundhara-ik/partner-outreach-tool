@@ -94,7 +94,9 @@ export default function App() {
   const [busy, setBusy] = useState('');
   const [synced, setSynced] = useState('');
   const [sheetUrl, setSheetUrl] = useState('');
-  useEffect(() => { getCfg().then((c) => setSheetUrl(c.sheetUrl || '')).catch(() => {}); }, []);
+  const [me, setMe] = useState({ user: '', canSignOut: false });
+  useEffect(() => { getCfg().then((c) => { setSheetUrl(c.sheetUrl || ''); setMe({ user: c.user || '', canSignOut: !!c.canSignOut }); }).catch(() => {}); }, []);
+  const signOut = async () => { await fetch('/api/logout', { method: 'POST' }).catch(() => {}); window.location.href = '/login'; };
   const [navOpen, setNavOpen] = useState(false);
 
   const flash = (m, tone = '') => { setToast({ m, tone }); setTimeout(() => setToast(null), 5000); };
@@ -332,6 +334,7 @@ export default function App() {
           </button>
           <span>{refreshing ? <span className="refreshing"><span className="loader small" /> Refreshing from the sheet…</span> : err ? <span className="warn-text">{err}</span> : <>{synced ? 'Last synced ' + synced : ''}{data.settings?.syncOn ? ' · auto every 15 min' : ''}</>}</span>
           {sheetUrl ? <a className="side-link" href={sheetUrl} target="_blank" rel="noreferrer">Open Google Sheet ↗</a> : <span>Google Sheet + Gmail</span>}
+          {me.canSignOut && <span className="side-user">{me.user && <span>{me.user}</span>}<button onClick={signOut}>Sign out</button></span>}
         </div>
       </aside>
       <div className="scrim" onClick={() => setNavOpen(false)} />

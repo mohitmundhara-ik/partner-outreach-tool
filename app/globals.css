@@ -532,3 +532,6 @@ tr.picked td { background: var(--brand-soft); }
 .kit-offer .play-n { position: absolute; top: 10px; right: 10px; margin: 0; }
 .linkish { background: none; border: 0; padding: 0; color: var(--accent, #2563eb); text-decoration: underline; cursor: pointer; font: inherit; }
 .refreshing { display: inline-flex; align-items: center; gap: 6px; }
+.login .gsi { display: grid; justify-content: center; min-height: 44px; }
+.side-user { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; }
+.side-user button { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }

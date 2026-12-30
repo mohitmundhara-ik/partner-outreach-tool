@@ -19,11 +19,11 @@ export const withCurrent = (list, cur) => (cur && !list.includes(cur) ? [...list
 export const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 
 export const STAGES = [
-  ['new', 'To contact'],
+  ['new', 'Not sent'],
   ['sent', 'Sent'],
   ['replied', 'Replied'],
   ['call', 'Call booked'],
-  ['closed', 'Closed'],
+  ['closed', 'Declined / Skip'],
 ];
 
 export function Score({ value }) {

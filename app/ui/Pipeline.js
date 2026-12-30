@@ -4,10 +4,10 @@ import { F, stage, prettyDate } from '@/lib/fields';
 import { SEGMENTS, segmentOf } from '@/lib/segments';
 import { SegTag, Tag, action, followUpDue, saidNo } from './common';
 
-/** Pipeline columns: the five stages, with Closed split so skipped rows and partners who said no sit apart. */
+/** Pipeline columns use the sheet's own Status words (Not sent, Sent, Replied, Call booked, Declined, Skip). */
 const LANES = [
-  ['new', 'To contact'], ['sent', 'Sent'], ['replied', 'Replied'], ['call', 'Call booked'],
-  ['no', 'Not interested'], ['skip', 'Skipped'], ['closed', 'Other closed'],
+  ['new', 'Not sent'], ['sent', 'Sent'], ['replied', 'Replied'], ['call', 'Call booked'],
+  ['no', 'Declined'], ['skip', 'Skip'], ['closed', 'Other'],
 ];
 function laneOf(r) {
   const s = stage(r[F.status]);

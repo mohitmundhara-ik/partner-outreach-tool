@@ -265,15 +265,41 @@ export default function Editor({ row, statuses, today, busy, hasSegmentCol, link
   );
 }
 
+/** What the sheet already knows about the conversation, shown at once while Gmail is checked in the background. */
+function sheetTrail(row) {
+  const at = (d) => (d ? d + 'T12:00:00' : '');
+  const msgs = [];
+  if (row[F.sentOn]) msgs.push({ id: 'sheet-first', mine: true, from: 'You', to: row[F.to], cc: row[F.cc], date: at(row[F.sentOn]), subject: row[F.subject], text: row[F.body] || '' });
+  const n = Number(row[F.followUps]) || 0;
+  if (n) msgs.push({ id: 'sheet-fu', mine: true, from: 'You', to: row[F.to], date: at(row[F.lastFollowUp] || row[F.sentOn]), subject: 'Re: ' + (row[F.subject] || ''), text: n + ' follow-up' + (n > 1 ? 's' : '') + ' sent' + (row[F.lastFollowUp] ? ', the last on ' + prettyDate(row[F.lastFollowUp]) : '') + '. The follow-up text is in Gmail, not in the sheet.' });
+  if (row[F.bouncedOn]) msgs.push({ id: 'sheet-bounce', bounce: true, from: 'mailer-daemon', date: at(row[F.bouncedOn]), subject: 'Delivery failed', text: 'The email to ' + (row[F.to] || 'this partner') + ' bounced on ' + prettyDate(row[F.bouncedOn]) + '.' });
+  if (row[F.reply]) msgs.push({ id: 'sheet-reply', mine: false, from: row[F.company] + ' <' + (emails(row[F.to])[0] || '') + '>', to: 'you', date: at(row[F.repliedOn] || row[F.lastFollowUp] || row[F.sentOn]), subject: 'Re: ' + (row[F.subject] || ''), text: row[F.reply] });
+  if (row[F.lastReplySent]) msgs.push({ id: 'sheet-ours', mine: true, from: 'You', to: row[F.to], date: at(row[F.lastReplySent]), subject: 'Re: ' + (row[F.subject] || ''), text: 'Reply sent on ' + prettyDate(row[F.lastReplySent]) + '.' });
+  msgs.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  return { messages: msgs, url: '', reply: null, fromSheet: true };
+}
+
+const TRAIL_KEY = (row) => 'ik-trail:' + row._row + ':' + (row[F.company] || '');
+function cachedTrail(row) { try { return JSON.parse(localStorage.getItem(TRAIL_KEY(row)) || 'null'); } catch { return null; } }
+function saveTrail(row, d) { try { localStorage.setItem(TRAIL_KEY(row), JSON.stringify(d)); } catch {} }
+
 function Trail({ row, load, peek, busy, compose, canReply, onReply, onMeet, followUp, nFU }) {
-  const [state, setState] = useState(() => { const c = peek?.(row._row); return c ? { data: c, refreshing: true } : { loading: true }; });
+  // Show something right away: this session's copy, else the last Gmail copy on this computer, else the sheet's snapshot.
+  const first = () => { const c = peek?.(row._row) || cachedTrail(row); return c && c.messages?.length ? c : sheetTrail(row); };
+  const [state, setState] = useState(() => ({ data: first(), refreshing: true }));
   useEffect(() => {
     let live = true;
-    load(row._row).then((d) => live && setState({ data: d }), (e) => live && setState((s) => (s.data ? { data: s.data } : { error: e.message })));
+    setState({ data: first(), refreshing: true });
+    load(row._row).then(
+      (d) => {
+        if (!live) return;
+        if (d && d.messages?.length) { saveTrail(row, d); setState({ data: d }); }
+        else setState((s) => ({ data: s.data.fromSheet ? s.data : sheetTrail(row), notInGmail: true }));
+      },
+      () => live && setState((s) => ({ data: s.data, notInGmail: true })),
+    );
     return () => { live = false; };
   }, [row._row]);
-  if (state.loading) return <div className="trail-empty"><div className="loader small" /> Loading the conversation from Gmail…</div>;
-  if (state.error) return <p className="warn-text">{state.error}</p>;
   const msgs = state.data?.messages || [];
   const last = msgs.length - 1;
   return (
@@ -281,11 +307,11 @@ function Trail({ row, load, peek, busy, compose, canReply, onReply, onMeet, foll
       <div className="convo-top">
         <div>
           <div className="convo-subject">{msgs[0]?.subject || row[F.subject] || row[F.company]}</div>
-          <span className="muted small">{msgs.length ? `${msgs.length} email${msgs.length > 1 ? 's' : ''}${state.data.threads > 1 ? ` across ${state.data.threads} Gmail threads` : ''}, oldest first` : 'No emails found in Gmail yet'}{state.refreshing ? ' · checking Gmail for new emails…' : ''}</span>
+          <span className="muted small">{state.data.fromSheet ? (msgs.length ? 'Saved in the sheet' : 'Nothing saved yet') : `${msgs.length} email${msgs.length > 1 ? 's' : ''}${state.data.threads > 1 ? ` across ${state.data.threads} Gmail threads` : ''}, oldest first`}{state.refreshing ? ' · checking your Gmail in the background…' : state.notInGmail && state.data.fromSheet ? ' · not in your Gmail (sent from another inbox)' : ''}</span>
         </div>
         {state.data.url && <a className="btn ghost small" href={state.data.url} target="_blank" rel="noreferrer">Open in Gmail</a>}
       </div>
-      {!msgs.length && <p className="muted small">Emails sent outside the hub show up here once Sync matches them to this partner.</p>}
+      {!msgs.length && <p className="muted small">Nothing has been sent to this partner yet.</p>}
       {msgs.map((m, i) => (
         <Msg key={m.id || i} m={m} company={row[F.company]} startsThread={i > 0 && m.thread && m.thread !== msgs[i - 1].thread}
           open={i === last || (!m.mine && !m.bounce && i >= last - 2)} />
@@ -310,7 +336,7 @@ const addrOf = (from) => (String(from || '').match(/<([^>]+)>/) || [, from])[1];
 function Msg({ m, company, open: startOpen, startsThread }) {
   const [open, setOpen] = useState(startOpen);
   const d = new Date(m.date);
-  const when = d.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  const when = isNaN(d) ? '' : String(m.id || '').startsWith('sheet-') ? d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : d.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   const who = m.bounce ? 'Mail Delivery Subsystem' : m.mine ? 'You' : nameOf(m.from);
   const to = [m.to, m.cc].filter(Boolean).join(', ').replace(/"([^"]*)"\s*/g, '$1 ');
   return (
